@@ -76,6 +76,9 @@ def extract_sct_commands(lines):
                 # sct commands must have command + arg + value (3)
                 # this excludes slide subtitles like "sct_slide ..."
                 and len(stripped.split(" ")) >= 3
+                # and a file or folder argument; this excludes slide titles
+                # like "sct_process_segmentation -plot-normative 1"
+                and any(re.search(r"[./~$]", arg) for arg in stripped.split()[1:])
                 # exclude lines with <> which are likely placeholders
                 and not ("<" in stripped and ">" in stripped)
                 # exclude sct_download_data (data already present)
