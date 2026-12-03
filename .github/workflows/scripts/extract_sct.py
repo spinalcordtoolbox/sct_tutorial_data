@@ -9,7 +9,8 @@ To compare the course deck against the script (e.g. after each deck edit):
 `--deck` defaults to the course deck. It also takes another deck ID or URL
 (the deck must be shared as "Anyone with the link can view"), or a
 downloaded `.pptx` file for offline runs. Only the slides' text boxes are
-read, not the speaker notes.
+read, not the speaker notes. Accepted differences are listed, with their
+reasons, in `known_differences.txt`.
 """
 import argparse
 import difflib
@@ -20,7 +21,8 @@ import urllib.request
 from pathlib import Path
 
 COURSE_DECK_ID = "1QOtSp75yDt19VFF4k3vksUA28yUMWqfkcBnsnMuNkek"
-PPTX_TYPE = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+KNOWN_DIFFERENCES = Path(__file__).resolve().parent / "known_differences.txt"
+PPTX_TYPE ="application/vnd.openxmlformats-officedocument.presentationml.presentation"
 
 
 def read_text_files(paths):
@@ -90,8 +92,11 @@ def extract_sct_commands(lines):
     return results
 
 
-def compare(script_cmds, deck_cmds):
-    """Print a diff of the unique commands (`-` script only, `+` deck only), with where each one appears."""
+def compare(script_cmds, deck_cmds, known=()):
+    """Print a diff of the unique commands (`-` script only, `+` deck only), with where each one appears.
+
+    Differences listed in `known` are accepted, and not printed.
+    """
     where = {}
     for sign, cmds in (("-", script_cmds), ("+", deck_cmds)):
         for loc, cmd in cmds:
@@ -99,11 +104,15 @@ def compare(script_cmds, deck_cmds):
     diff = [line for line in difflib.unified_diff(sorted({c for _, c in script_cmds}),
                                                   sorted({c for _, c in deck_cmds}), lineterm="", n=0)
             if line[:1] in "-+" and line[:3] not in ("---", "+++")]
+    accepted = [line for line in diff if line in known]
+    diff = [line for line in diff if line not in known]
     for line in diff:
         label = "line" if line[0] == "-" else "slide"
         print(f"{line}    ({label} {', '.join(where[line[0], line[1:]])})")
-    print(f"{len(diff)} differences ({len(script_cmds)} commands in the script, {len(deck_cmds)} on the slides)",
-          file=sys.stderr)
+    for line in sorted(set(known) - set(accepted)):
+        print(f"Accepted difference no longer seen (remove it from {KNOWN_DIFFERENCES.name}): {line}")
+    print(f"{len(diff)} differences, {len(accepted)} accepted ({len(script_cmds)} commands in the script, "
+          f"{len(deck_cmds)} on the slides)", file=sys.stderr)
     return 1 if diff else 0
 
 
@@ -123,7 +132,9 @@ if __name__ == "__main__":
 
     results = extract_sct_commands(read_deck(args.deck) if args.deck else read_text_files(args.files))
     if args.compare:
-        sys.exit(compare(extract_sct_commands(read_text_files([args.compare])), results))
+        known = [line.rstrip() for line in KNOWN_DIFFERENCES.read_text(encoding="utf-8").splitlines()
+                 if line.strip() and not line.startswith("#")]
+        sys.exit(compare(extract_sct_commands(read_text_files([args.compare])), results, known))
     if args.output:
         Path(args.output).write_text("\n".join(cmd for _, cmd in results), encoding="utf-8")
     else:
