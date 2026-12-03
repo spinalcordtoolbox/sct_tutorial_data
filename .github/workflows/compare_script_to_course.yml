@@ -1,6 +1,8 @@
 name: Compare SCT Commands
 
 on:
+  # On PRs, compare against the course deck, to see whether the branch is in sync with it
+  pull_request:
   workflow_dispatch:
     inputs:
       deck_id:
@@ -30,7 +32,7 @@ jobs:
           DECK_ID: ${{ inputs.deck_id }}
         run: |
           set -o pipefail
-          python3 .github/workflows/scripts/extract_sct.py --deck "$DECK_ID" \
+          python3 .github/workflows/scripts/extract_sct.py --deck ${DECK_ID:+"$DECK_ID"} \
             --compare single_subject/batch_single_subject.sh | tee diff.txt
 
       - name: Add diff to job summary
