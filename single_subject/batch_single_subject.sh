@@ -541,6 +541,10 @@ sct_deepseg rootlets -i t2.nii.gz -qc ~/qc_singleSubj
 fsleyes t2.nii.gz -cm greyscale t2_rootlets.nii.gz -cm subcortical -a 70.0 &
 # Rootlets-based registration
 sct_register_to_template -i t2.nii.gz -s t2_seg.nii.gz -lrootlet t2_rootlets.nii.gz -c t2 -ofolder rootlets-reg -qc ~/qc_singleSubj
+# Warp template with the spinal levels
+sct_warp_template -d t2.nii.gz -w ./rootlets-reg/warp_template2anat.nii.gz -a 0
+# Use spinal levels for metrics computation
+sct_process_segmentation -i t2_seg.nii.gz -spinal 3:5 -spinal-level-file ./label/template/PAM50_spinal_levels.nii.gz -o spinal_level_csa.csv
 
 
 # Multiple sclerosis lesion segmentation (dataset: data_ms-lesion-segmentation)
