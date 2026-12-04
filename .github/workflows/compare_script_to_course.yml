@@ -1,18 +1,19 @@
 name: Compare SCT Commands
 
 on:
+  # On PRs, compare against the course deck, to see whether the branch is in sync with it
+  pull_request:
   workflow_dispatch:
     inputs:
-      text_url:
-        description: "URL to text file (e.g. GitHub raw gist link)"
+      deck_id:
+        description: "Google Slides deck ID or URL (must be viewable by anyone with the link)"
         required: true
+        default: "1QOtSp75yDt19VFF4k3vksUA28yUMWqfkcBnsnMuNkek"
         type: string
 
 jobs:
   compare:
-    runs-on: macos-latest
-    env:
-      YDIFF_OPTIONS: "--unified --pager=cat --color=always --width=120 --nowrap"
+    runs-on: ubuntu-latest
 
     steps:
       - name: Check out repo
@@ -23,37 +24,25 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install `ydiff`  # https://github.com/ymattw/ydiff
-        run: brew install ydiff
+      - name: Install `python-pptx` (for reading the deck)
+        run: pip install python-pptx
 
-      - name: Download remote text file
+      - name: Diff commands (`-` script only, `+` deck only)
+        env:
+          DECK_ID: ${{ inputs.deck_id }}
         run: |
-          curl -L ${{ inputs.text_url }} -o remote.txt
-          echo "✅ Downloaded remote file:"
-          wc -l remote.txt
+          set -o pipefail
+          python3 .github/workflows/scripts/extract_sct.py --deck ${DECK_ID:+"$DECK_ID"} \
+            --compare single_subject/batch_single_subject.sh | tee diff.txt
 
-      - name: Extract commands from remote file
+      - name: Add diff to job summary
+        if: always()
         run: |
-          python3 .github/workflows/scripts/extract_sct.py remote.txt -o remote_cmds.txt
-          sort -u remote_cmds.txt > remote_cmds_sorted.txt
-          echo "✅ Extracted $(wc -l < remote_cmds_sorted.txt) commands from remote file"
-
-      - name: Extract commands from local batch script
-        run: |
-          python3 .github/workflows/scripts/extract_sct.py single_subject/batch_single_subject.sh -o local_cmds.txt
-          sort -u local_cmds.txt > local_cmds_sorted.txt
-          echo "✅ Extracted $(wc -l < local_cmds_sorted.txt) commands from local script"
-
-      - name: Diff commands
-        run: |
-          echo "🔍 Diffing remote vs local..."
-          diff -u local_cmds_sorted.txt remote_cmds_sorted.txt > diff.txt || true
-          ydiff < diff.txt
+          { echo '```diff'; cat diff.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload results as artifacts
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: command-diff-output
-          path: |
-            remote_cmds_sorted.txt
-            local_cmds_sorted.txt
+          path: diff.txt

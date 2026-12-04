@@ -1,0 +1,58 @@
+# Accepted differences between `batch_single_subject.sh` and the course deck, for `extract_sct.py --compare`.
+#
+# The script stands in for the web tutorials: it holds the commands of both the tutorials and the course. Comparing
+# it against the deck therefore also compares the deck against the tutorials, by proxy. Each accepted difference is
+# one of:
+#
+#   -  a command in the script (and the tutorials) that the deck leaves out:
+#      "present in the tutorials, but excluded from the slide deck"
+#   +  a command on the slides that the script doesn't have yet:
+#      "newly added for the latest course, but not yet backported to the tutorials"
+#
+# Each line is a difference as `--compare` prints it, without its location. Lines starting with `#` are comments.
+# Remove an entry once its difference is gone (the comparison lists the entries that no longer match).
+
+
+# Present in the tutorials, but excluded from the slide deck
+# ----------------------------------------------------------
+
+# Contrast-agnostic (`algo=dl`) T1->T2 registration, from the "Contrast-agnostic registration" tutorial
+# (multimodal-registration/contrast-agnostic-registration/). The method is flaky, so the deck leaves it out of the
+# course workflow.
+-sct_create_mask -i t1.nii.gz -p centerline,t1_seg.nii.gz -size 35mm -o mask_t1.nii.gz
+-sct_create_mask -i t2.nii.gz -p centerline,t2_seg.nii.gz -size 35mm -o mask_t2.nii.gz
+-sct_crop_image -i t1.nii.gz -m mask_t1.nii.gz
+-sct_crop_image -i t2.nii.gz -m mask_t2.nii.gz
+-sct_register_multimodal -i t1_crop.nii.gz -d ../t2/t2_crop.nii.gz -param step=1,type=im,algo=dl -qc ~/qc_singleSubj -dseg ../t2/t2_seg.nii.gz
+
+# Legacy `sct_label_vertebrae` labeling, from the "Vertebral labeling" tutorial (vertebral-labeling/: the labeled
+# segmentation, alternatives 1 and 2, and the `-vert-body` labels). The deck teaches `sct_deepseg spine` only.
+-sct_label_utils -i t2.nii.gz -create-viewer 3 -o label_c2c3.nii.gz -msg "Click at the posterior tip of C2/C3 inter-vertebral disc"
+-sct_label_utils -i t2_seg_labeled.nii.gz -vert-body 3,9 -o t2_labels_vert.nii.gz
+-sct_label_vertebrae -i t2.nii.gz -s t2_seg.nii.gz -c t2 -discfile t2_totalspineseg_discs.nii.gz
+-sct_label_vertebrae -i t2.nii.gz -s t2_seg.nii.gz -c t2 -initlabel label_c2c3.nii.gz -qc ~/qc_singleSubj
+-sct_label_vertebrae -i t2.nii.gz -s t2_seg.nii.gz -c t2 -qc ~/qc_singleSubj
+
+# Legacy lesion segmentation, from the "MS lesion segmentation" tutorial
+# (lesion-analysis/lesion-segmentation-ms.rst). The deck teaches `sct_deepseg lesion_ms` only.
+-sct_deepseg_lesion -i t2.nii.gz -c t2
+
+# MP2RAGE lesion segmentation, from the same tutorial. It needs the user's own MP2RAGE data (there is no public
+# example), so the script comments it out and the deck leaves it out.
+-sct_deepseg spinalcord -i "$IMAGE_UNIT1" -o "$IMAGE_SEG"
+-sct_crop_image -i "$IMAGE_UNIT1" -m "$IMAGE_SEG" -dilate 30x30x5
+-sct_deepseg lesion_ms_mp2rage -i "$IMAGE_UNIT1" -qc ~/qc_singleSubj
+
+# Large-FOV registration with all disc labels, from the "Customizing registration" tutorial
+# (registration-to-template/template-registration/customizing-registration.rst).
+-sct_register_to_template -i t2.nii.gz -s t2_seg.nii.gz -ldisc t2_totalspineseg_discs.nii.gz -c t2
+
+# T2 re-segmentation, from the "Processing fMRI data" tutorial (processing-fmri-data/preprocessing.rst), so that the
+# tutorial stands alone. The deck reuses the T2 segmentation from earlier in the course.
+-sct_deepseg spinalcord -i t2.nii.gz
+
+
+# Newly added for the latest course, but not yet backported to the tutorials
+# --------------------------------------------------------------------------
+
+# (none)

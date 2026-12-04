@@ -84,7 +84,7 @@ jobs:
     - name: "Package data into tutorial-specific .zip files"
       run: |
         cd "${{ env.SCT_DIR }}/data/sct_course_data/"
-        awk -F, '{ print $1,$2 }' tutorial-datasets.csv | xargs -l zip -ur
+        awk -F, '{ print $1,$2 }' "$GITHUB_WORKSPACE/${{ github.event.repository.name }}/tutorial-datasets.csv" | xargs -l zip -ur
 
     - uses: ncipollo/release-action@v1
       name: Create release ('${{ github.event.inputs.release_title }}')
