@@ -40,10 +40,6 @@ jobs:
     - name: Checkout spinalcordtoolbox
       uses: actions/checkout@v6
       with:
-        # FIXME: Temporary, for the course-sync SCT changes (spinalcordtoolbox#5379, which builds on #5375).
-        # This is the commit before #5379 points `sct_download_data` at the release this workflow creates.
-        # Revert once they are merged.
-        ref: 3d88cb3dc9f19f4ddee073b0495a71c786e4117c
         repository: spinalcordtoolbox/spinalcordtoolbox
         path: spinalcordtoolbox
 
